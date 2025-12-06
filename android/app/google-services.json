@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "223808683676",
+    "project_id": "krish-a978a",
+    "storage_bucket": "krish-a978a.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:223808683676:android:f5361193a76c3ff04b7759",
+        "android_client_info": {
+          "package_name": "com.example.farmer"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA1Oe-ZwyqYDtJgqlWJd-Q7h68elTGWVZg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
