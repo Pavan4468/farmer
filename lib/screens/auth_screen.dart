@@ -1,14 +1,14 @@
 // lib/screens/auth_screen.dart
-import 'dart:ui';                           // <-- REQUIRED for BackdropFilter & ImageFilter
+import 'dart:ui'; // Required for BackdropFilter & ImageFilter
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/auth_provider.dart';
 import 'farmer_dashboard.dart';
-import 'customer_dashboard.dart';             // <-- CORRECT IMPORT
+import 'customer_dashboard.dart';
 
 class AuthScreen extends StatefulWidget {
-  final String role;
+  final String role; // 'farmer' or 'customer'
   const AuthScreen({super.key, required this.role});
 
   @override
@@ -19,10 +19,14 @@ class _AuthScreenState extends State<AuthScreen>
     with SingleTickerProviderStateMixin {
   final _formKey = GlobalKey<FormState>();
   bool _isLogin = true;
-  String _name = '', _email = '', _password = '';
+  String _name = '';
+  String _email = '';
+  String _password = '';
 
   late AnimationController _animCtrl;
   late Animation<double> _slideAnim;
+
+  bool _isLoading = false;
 
   @override
   void initState() {
@@ -34,14 +38,6 @@ class _AuthScreenState extends State<AuthScreen>
     _slideAnim = Tween<double>(begin: 0, end: 1).animate(
       CurvedAnimation(parent: _animCtrl, curve: Curves.easeOut),
     );
-
-    // Load saved user
-    Provider.of<AuthProvider>(context, listen: false).loadSavedUser().then((_) {
-      final auth = Provider.of<AuthProvider>(context, listen: false);
-      if (auth.user?.role == widget.role) {
-        _navigateToDashboard();
-      }
-    });
   }
 
   @override
@@ -50,22 +46,36 @@ class _AuthScreenState extends State<AuthScreen>
     super.dispose();
   }
 
-  void _submit() async {
+  Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
     _formKey.currentState!.save();
 
+    setState(() => _isLoading = true);
+
     final auth = Provider.of<AuthProvider>(context, listen: false);
+
     try {
       if (_isLogin) {
-        await auth.login(_email, _password, widget.role);
+        await auth.login(_email.trim(), _password);
       } else {
-        await auth.signup(_name, _email, _password, widget.role);
+        if (_name.trim().isEmpty) {
+          throw 'Please enter your full name';
+        }
+        await auth.signup(_name.trim(), _email.trim(), _password, widget.role);
       }
+
       _navigateToDashboard();
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString()), backgroundColor: Colors.redAccent),
+        SnackBar(
+          content: Text(e.toString()),
+          backgroundColor: Colors.redAccent,
+        ),
       );
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
     }
   }
 
@@ -80,7 +90,8 @@ class _AuthScreenState extends State<AuthScreen>
       PageRouteBuilder(
         pageBuilder: (_, __, ___) => target,
         transitionDuration: const Duration(milliseconds: 400),
-        transitionsBuilder: (_, a, __, c) => FadeTransition(opacity: a, child: c),
+        transitionsBuilder: (_, animation, __, child) =>
+            FadeTransition(opacity: animation, child: child),
       ),
     );
   }
@@ -92,8 +103,6 @@ class _AuthScreenState extends State<AuthScreen>
 
   @override
   Widget build(BuildContext context) {
-    final size = MediaQuery.of(context).size;
-
     return Scaffold(
       body: Container(
         height: double.infinity,
@@ -124,7 +133,7 @@ class _AuthScreenState extends State<AuthScreen>
     return ClipRRect(
       borderRadius: BorderRadius.circular(28),
       child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),   // <-- Now works
+        filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
         child: Container(
           padding: const EdgeInsets.all(32),
           decoration: BoxDecoration(
@@ -158,7 +167,7 @@ class _AuthScreenState extends State<AuthScreen>
                 ),
                 const SizedBox(height: 32),
 
-                // Name field (Sign-up only)
+                // Name field (only in Sign Up)
                 AnimatedSize(
                   duration: const Duration(milliseconds: 300),
                   curve: Curves.easeInOut,
@@ -169,7 +178,8 @@ class _AuthScreenState extends State<AuthScreen>
                             _buildTextField(
                               label: 'Full Name',
                               icon: Icons.person_outline,
-                              validator: (v) => v!.trim().isEmpty ? 'Name required' : null,
+                              validator: (v) =>
+                                  v!.trim().isEmpty ? 'Name is required' : null,
                               onSaved: (v) => _name = v!.trim(),
                             ),
                             const SizedBox(height: 16),
@@ -182,7 +192,8 @@ class _AuthScreenState extends State<AuthScreen>
                   label: 'Email',
                   icon: Icons.email_outlined,
                   keyboardType: TextInputType.emailAddress,
-                  validator: (v) => v!.contains('@') ? null : 'Enter a valid email',
+                  validator: (v) =>
+                      v!.trim().contains('@') ? null : 'Enter a valid email',
                   onSaved: (v) => _email = v!.trim(),
                 ),
                 const SizedBox(height: 16),
@@ -192,45 +203,51 @@ class _AuthScreenState extends State<AuthScreen>
                   label: 'Password',
                   icon: Icons.lock_outline,
                   obscureText: true,
-                  validator: (v) => v!.length >= 6 ? null : 'Password must be ≥6 chars',
+                  validator: (v) =>
+                      v!.length >= 6 ? null : 'Password must be at least 6 characters',
                   onSaved: (v) => _password = v!,
                 ),
                 const SizedBox(height: 28),
 
-                // Primary button
+                // Primary Button
                 _neumorphicButton(
                   text: _isLogin ? 'Login' : 'Create Account',
-                  onTap: _submit,
+                  onTap: _isLoading ? null : _submit,
+                  isLoading: _isLoading,
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 24),
 
-                // Toggle link
+                // "Create new account" or "Already have an account?" – Always visible
                 Center(
-                  child: AnimatedBuilder(
-                    animation: _slideAnim,
-                    builder: (_, __) {
-                      return Transform.translate(
-                        offset: Offset(0, 30 * (1 - _slideAnim.value)),
-                        child: Opacity(
-                          opacity: _slideAnim.value,
-                          child: TextButton(
-                            onPressed: _toggleMode,
-                            child: Text(
-                              _isLogin
-                                  ? "Don't have an account? Sign Up"
-                                  : 'Already have an account? Login',
-                              style: const TextStyle(
-                                color: Colors.white70,
-                                fontSize: 14,
-                                decoration: TextDecoration.underline,
-                              ),
-                            ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        _isLogin
+                            ? "Don't have an account? "
+                            : "Already have an account? ",
+                        style: const TextStyle(
+                          color: Colors.white70,
+                          fontSize: 14,
+                        ),
+                      ),
+                      GestureDetector(
+                        onTap: _isLoading ? null : _toggleMode,
+                        child: Text(
+                          _isLogin ? 'Create new account' : 'Login',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                            decoration: TextDecoration.underline,
                           ),
                         ),
-                      );
-                    },
+                      ),
+                    ],
                   ),
                 ),
+
+                const SizedBox(height: 16),
               ],
             ),
           ),
@@ -239,7 +256,7 @@ class _AuthScreenState extends State<AuthScreen>
     );
   }
 
-  // ---------- Reusable TextField ----------
+  // Reusable TextField
   Widget _buildTextField({
     required String label,
     required IconData icon,
@@ -252,6 +269,7 @@ class _AuthScreenState extends State<AuthScreen>
       style: const TextStyle(color: Colors.white),
       keyboardType: keyboardType,
       obscureText: obscureText,
+      enabled: !_isLoading,
       decoration: InputDecoration(
         labelText: label,
         labelStyle: const TextStyle(color: Colors.white70),
@@ -274,16 +292,21 @@ class _AuthScreenState extends State<AuthScreen>
           borderRadius: BorderRadius.circular(16),
           borderSide: const BorderSide(color: Colors.redAccent),
         ),
+        disabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(color: Colors.white.withOpacity(0.1)),
+        ),
       ),
       validator: validator,
       onSaved: onSaved,
     );
   }
 
-  // ---------- Neumorphic Button ----------
+  // Neumorphic Button with loading state
   Widget _neumorphicButton({
     required String text,
-    required VoidCallback onTap,
+    required VoidCallback? onTap,
+    bool isLoading = false,
   }) {
     return GestureDetector(
       onTap: onTap,
@@ -292,39 +315,51 @@ class _AuthScreenState extends State<AuthScreen>
         height: 56,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(16),
-          gradient: const LinearGradient(
-            colors: [Color(0xFF00D2FF), Color(0xFF3A7BD5)],
+          gradient: LinearGradient(
+            colors: onTap == null
+                ? [Colors.grey.shade600, Colors.grey.shade700]
+                : const [Color(0xFF00D2FF), Color(0xFF3A7BD5)],
           ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.3),
-              offset: const Offset(4, 4),
-              blurRadius: 8,
-            ),
-            const BoxShadow(
-              color: Colors.white24,
-              offset: Offset(-4, -4),
-              blurRadius: 8,
-            ),
-          ],
+          boxShadow: onTap == null
+              ? []
+              : [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.3),
+                    offset: const Offset(4, 4),
+                    blurRadius: 8,
+                  ),
+                  const BoxShadow(
+                    color: Colors.white24,
+                    offset: Offset(-4, -4),
+                    blurRadius: 8,
+                  ),
+                ],
         ),
         alignment: Alignment.center,
-        child: Text(
-          text,
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 17,
-            fontWeight: FontWeight.w600,
-            letterSpacing: 0.5,
-          ),
-        ),
+        child: isLoading
+            ? const SizedBox(
+                height: 24,
+                width: 24,
+                child: CircularProgressIndicator(
+                  color: Colors.white,
+                  strokeWidth: 2.5,
+                ),
+              )
+            : Text(
+                text,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.5,
+                ),
+              ),
       ),
     );
   }
 }
 
-// ---------------------------------------------------------------------
-// Keep the capitalize extension
+// Capitalize extension
 extension StringExt on String {
   String capitalize() => '${this[0].toUpperCase()}${substring(1)}';
 }

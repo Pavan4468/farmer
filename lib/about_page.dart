@@ -9,7 +9,7 @@ class AboutPage extends StatelessWidget {
     return Scaffold(
       backgroundColor: Colors.grey[50],
       appBar: AppBar(
-        title: const Text('About AgriConnect'),
+        title: const Text('About Farmer Connect'),
         backgroundColor: Colors.green,
         foregroundColor: Colors.white,
         elevation: 0,
@@ -29,7 +29,7 @@ class AboutPage extends StatelessWidget {
             const SizedBox(height: 24),
 
             const Text(
-              'AgriConnect',
+              'Farmer Connect',
               style: TextStyle(fontSize: 34, fontWeight: FontWeight.bold, color: Colors.green),
             ),
             const SizedBox(height: 12),
@@ -61,7 +61,7 @@ class AboutPage extends StatelessWidget {
 
             // Why Choose Us – Grid
             Text(
-              "Why Choose AgriConnect?",
+              "Why Choose Farmer Connect?",
               style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.green[800]),
             ),
             const SizedBox(height: 20),
@@ -124,15 +124,7 @@ class AboutPage extends StatelessWidget {
             // Footer
             Column(
               children: [
-                Text(
-                  "Version 1.0.0",
-                  style: TextStyle(fontSize: 14, color: Colors.grey[600]),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  "© 2025 AgriConnect • All Rights Reserved",
-                  style: TextStyle(fontSize: 13, color: Colors.grey[500]),
-                ),
+                
                 const SizedBox(height: 16),
                 TextButton.icon(
                   onPressed: () {

@@ -13,7 +13,7 @@ class SplashScreen extends StatelessWidget {
           children: [
             const Icon(Icons.agriculture, size: 120, color: Colors.green),
             const SizedBox(height: 20),
-            const Text('AgriConnect', style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold, color: Colors.green)),
+            const Text('Farmer Connect', style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold, color: Colors.green)),
             const SizedBox(height: 60),
             _roleButton(context, 'Farmer', Icons.person, Colors.green.shade700),
             const SizedBox(height: 20),
